@@ -20,11 +20,13 @@ export default function 传播台() {
   const [讯, set讯] = useState("");
   const [裁决, set裁决] = useState({});
   const [审计, set审计] = useState([]);
+  const [凭证, set凭证] = useState(null);
 
   const load = async () => {
     setNs(await get("/名空间册"));
     setRows(await get("/挂载账"));
     set审计(await get("/钉审计"));
+    set凭证(await get("/核证/读钉凭证"));
   };
   useEffect(() => { load().catch((e) => setErr(解错(e))); }, []);
 
@@ -86,21 +88,30 @@ export default function 传播台() {
 
       <div className="牌">
         <h2>传播台三列（冻结 / 当前 / 读世代，只读同源）</h2>
+        <p className="静">
+          读钉凭证态与读接口同源：裁决后再改传播，凭证须同票推进，钉住灯不得假亮。
+          拍板臂 {凭证?.臂 || "—"} · 错码「{凭证?.错码 || "读钉凭证空"}」。
+        </p>
         <table className="表">
           <thead>
             <tr>
               <th>挂载号</th><th>钉法</th><th>冻结传播</th><th>当前传播</th>
-              <th>读世代</th><th>hash_alg</th><th>同票动作（禁手改单元格）</th>
+              <th>读世代</th><th>凭证态</th><th>钉住灯</th><th>hash_alg</th>
+              <th>同票动作（禁手改单元格）</th>
             </tr>
           </thead>
           <tbody>
-            {在挂.map((r) => (
+            {在挂.map((r) => {
+              const v = (凭证?.核对 || []).find((x) => x.挂载号 === r.挂载号) || {};
+              return (
               <tr key={r.挂载号}>
                 <td className="path">{r.挂载号}</td>
                 <td>{r.钉法}</td>
                 <td className="path">{r.冻结传播 || "—"}</td>
                 <td className="path">{r.传播}</td>
                 <td className="path">{r.读世代}</td>
+                <td className={v.核对位 === "缺口" ? "bad" : "静"}>{v.核对位 || "—"}</td>
+                <td className={v.钉住灯 ? "ok" : "bad"}>{String(!!v.钉住灯)}</td>
                 <td className="path">{r.hash_alg}</td>
                 <td>
                   <div className="行">
@@ -138,8 +149,9 @@ export default function 传播台() {
                   )}
                 </td>
               </tr>
-            ))}
-            {!在挂.length && <tr><td colSpan={7} className="静">无在挂条目，先申请一条挂载。</td></tr>}
+              );
+            })}
+            {!在挂.length && <tr><td colSpan={9} className="静">无在挂条目，先申请一条挂载。</td></tr>}
           </tbody>
         </table>
       </div>

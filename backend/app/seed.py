@@ -83,16 +83,24 @@ CREATE TABLE IF NOT EXISTS 钉审计 (
     "读世代": "INTEGER NOT NULL DEFAULT 0",
     "读快照哈希": "TEXT NOT NULL DEFAULT ''",
     "hash_alg": f"TEXT NOT NULL DEFAULT '{HASH_ALG}'",
+    # 刀口 30：读钉凭证期望侧（读裁决同票写入，改传播再读须核到）
+    "读钉摘要": "TEXT NOT NULL DEFAULT ''",
+    "读钉世代": "INTEGER NOT NULL DEFAULT 0",
+    "读钉时刻": "TEXT NOT NULL DEFAULT ''",
+    "读钉凭证号": "TEXT NOT NULL DEFAULT ''",
 }
 
 
 def 初始化库() -> None:
+    from app.modules import 读钉凭证 as 读钉凭证模块
+
     with 连接() as c:
         c.executescript(建表)
         既有列 = {r["name"] for r in c.execute("PRAGMA table_info(挂载账)").fetchall()}
         for 列, 声明 in 钉列.items():
             if 列 not in 既有列:
                 c.execute(f"ALTER TABLE 挂载账 ADD COLUMN {列} {声明}")
+        读钉凭证模块.初始化(c)
         
         待补 = c.execute(
             "SELECT * FROM 挂载账 WHERE 读快照哈希=''"

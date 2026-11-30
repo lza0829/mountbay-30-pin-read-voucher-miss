@@ -44,7 +44,7 @@ def 设传播(mount_id: str, body: 钉传播入):
         with 连接() as c:
             落 = 改传播事务(c, mount_id, body.传播, body.升读世代)
             c.commit()
-            return 核证(落)
+            return 核证(落, c)
     except 钉异常 as e:
         记失败审计(mount_id, "改传播拒", e, 申请传播=body.传播)
         raise _拒(e)
@@ -62,7 +62,7 @@ def 钉核证(mount_id: str):
         r = c.execute("SELECT * FROM 挂载账 WHERE 挂载号=?", (mount_id,)).fetchone()
         if not r:
             raise HTTPException(404, detail={"码": "PIN_DRIFT", "因": "挂载不存在"})
-        return 核证(r)
+        return 核证(r, c)
 
 
 @api.get("/mount/pin/{mount_id}/read")
@@ -110,7 +110,7 @@ def 钉抹世代(mount_id: str):
         with 连接() as c:
             落 = 抹世代(c, mount_id)
             c.commit()
-            return 核证(落)
+            return 核证(落, c)
     except 钉异常 as e:
         记失败审计(mount_id, "抹世代拒", e)
         raise _拒(e)
@@ -118,6 +118,23 @@ def 钉抹世代(mount_id: str):
         if "locked" in str(e).lower():
             raise _锁拒()
         raise
+
+
+@api.post("/mount/pin/{mount_id}/pull-voucher")
+def 钉拔凭证(mount_id: str):
+    """负例演练：拔掉读钉凭证后再改传播/再读，须按拍板臂收口。"""
+    from app.modules import 读钉凭证 as 券
+
+    with 连接() as c:
+        r = c.execute("SELECT * FROM 挂载账 WHERE 挂载号=?", (mount_id,)).fetchone()
+        if not r:
+            raise HTTPException(404, detail={"码": "PIN_DRIFT", "因": "挂载不存在"})
+        删 = 券.拔凭证(c, mount_id)
+        c.commit()
+        核 = 核证(r, c)
+        核["拔除行数"] = 删
+        核["臂"] = 券.拍板()
+        return 核
 
 
 @api.get("/钉审计")

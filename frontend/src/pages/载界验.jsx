@@ -26,7 +26,7 @@ export default function 载界验() {
           {v.钉核证 && v.钉核证.length > 0 && (
             <table className="表" style={{ marginTop: "0.8rem" }}>
               <thead>
-                <tr><th>挂载号</th><th>钉法</th><th>冻结传播</th><th>当前传播</th><th>读世代</th><th>解释来源</th><th>valid</th></tr>
+                <tr><th>挂载号</th><th>钉法</th><th>冻结传播</th><th>当前传播</th><th>读世代</th><th>解释摘要</th><th>凭证有无</th><th>钉住灯</th><th>核对位</th><th>valid</th></tr>
               </thead>
               <tbody>
                 {v.钉核证.map((x) => (
@@ -36,7 +36,10 @@ export default function 载界验() {
                     <td className="path">{x.冻结传播 || "—"}</td>
                     <td className="path">{x.当前传播}</td>
                     <td className="path">{x.读世代}</td>
-                    <td>{x.解释来源}</td>
+                    <td className="path">{x.解释摘要 || "—"}</td>
+                    <td className={x.凭证有无 ? "ok" : "bad"}>{String(!!x.凭证有无)}</td>
+                    <td className={x.钉住灯 ? "ok" : "bad"}>{String(!!x.钉住灯)}</td>
+                    <td className={x.核对位 === "缺口" ? "bad" : "静"}>{x.核对位}</td>
                     <td className={x.valid ? "ok" : "bad"}>{String(x.valid)}</td>
                   </tr>
                 ))}

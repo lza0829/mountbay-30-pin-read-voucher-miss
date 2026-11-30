@@ -194,25 +194,42 @@ def 卸载(mount_id: str):
 @api.get("/载界验")
 def 载界验():
     from app.modules.tip_14_mount_snapshot_pin import 核证
+    from app.modules import 读钉凭证 as 券
 
     with 连接() as c:
         mounts = [行(r) for r in c.execute("SELECT * FROM 挂载账").fetchall()]
         busy = [行(r) for r in c.execute("SELECT * FROM 忙点闸 WHERE 状态='占用'").fetchall()]
         ns = [行(r) for r in c.execute("SELECT * FROM 名空间册").fetchall()]
+        钉核 = [核证(m, c) for m in mounts if m["状态"] == "已挂"]
+        # 读钉凭证核证：逐在挂条目回凭证有无/钉住灯（与在挂读裁决同范围）
+        读钉核 = []
+        for m in mounts:
+            if m["状态"] != "已挂":
+                continue
+            st = 券.凭证态(c, m["挂载号"])
+            读钉核.append({
+                "挂载号": m["挂载号"],
+                "凭证有无": st["凭证有无"],
+                "钉住灯": st["钉住灯"],
+                "核对位": st["核对位"],
+            })
     active = [m for m in mounts if m["状态"] == "已挂"]
     issues = []
     for m in active:
         if m["传播"] not in ("private", "shared", "slave"):
             issues.append(f"{m['挂载号']} 传播非法")
-    
-    钉核 = [核证(m) for m in active]
+
     for v in 钉核:
         if not v["valid"]:
             issues.append(f"{v['挂载号']} 钉核证失效（{v['解释来源']}）")
+    # 刀口 30：期望钉住却钉住灯灭 = 读钉缺口，载界验不得绿
+    for x in 读钉核:
+        if x["核对位"] == 券.核对位_缺口:
+            issues.append(f"{x['挂载号']} 读钉凭证缺失（读钉凭证空）")
     busy_ids = {b["挂载号"] for b in busy}
     for m in mounts:
         if m["状态"] == "已挂" and m["挂载号"] in busy_ids:
-            
+
             pass
     ok = (
         len(ns) >= 1
@@ -225,11 +242,14 @@ def 载界验():
         "已挂数": len(active),
         "忙点数": len(busy),
         "钉核证": 钉核,
+        "读钉核证": 读钉核,
+        "臂": 券.拍板(),
         "说明": (
             "名空间、挂载与忙点账可对上；忙点占用时卸载应被拒绝；"
-            "在挂读裁决有可钉世代或快照，传播台三列与核证同源。"
+            "在挂读裁决有可钉世代或快照，传播台三列与核证同源；"
+            "读裁决后再读核得到读钉凭证，钉住灯不假亮。"
             if ok
-            else "缺演示链路、传播非法或钉核证失效"
+            else "缺演示链路、传播非法、钉核证失效或读钉凭证缺失"
         ),
         "issues": issues,
     }
